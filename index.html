@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>아기자기 코디 다이어리 - 큐티 의상 입히기 게임</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Cute Font & Gothic) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gamja+Flower&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FFE5EC;
+            background-image: radial-gradient(#ffccd5 1.5px, #FFE5EC 1.5px);
+            background-size: 24px 24px;
+        }
+        .fancy-font {
+            font-family: 'Gaegu', cursive;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #FFF0F3;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #FFB3C6;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #FF8FAB;
+        }
+        /* Bounce & Hover animations */
+        .bounce-hover:hover {
+            transform: scale(1.05);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .item-selected {
+            border-color: #FF4D6D !important;
+            background-color: #FFF0F3 !important;
+            box-shadow: 0 0 10px rgba(255, 77, 109, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 md:p-4 select-none">
+
+    <!-- 귀여운 알림 모달 (alert 대체용) -->
+    <div id="custom-alert" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-11/12 mx-auto text-center border-4 border-[#FF8FAB] shadow-2xl transform scale-95 transition-transform duration-300" id="alert-card">
+            <div class="text-4xl mb-2 text-[#FF4D6D]"><i class="fa-solid fa-heart-circle-check"></i></div>
+            <h3 class="fancy-font text-2xl font-bold text-gray-800 mb-2" id="alert-title">알림</h3>
+            <p class="text-gray-600 text-sm mb-4" id="alert-message">메시지 내용</p>
+            <button onclick="closeAlert()" class="bg-[#FF7096] hover:bg-[#FF4D6D] text-white px-6 py-2 rounded-full font-bold shadow-md transition-colors">확인</button>
+        </div>
+    </div>
+
+    <!-- 헤더 영역 -->
+    <header class="w-full max-w-5xl flex justify-between items-center bg-white/80 backdrop-blur-md py-3 px-6 rounded-2xl shadow-sm border border-white/40 mb-3">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🌸</span>
+            <div>
+                <h1 class="fancy-font text-2xl md:text-3.5xl font-bold text-[#FF4D6D] tracking-wider leading-none">아기자기 코디 다이어리</h1>
+                <p class="text-[10px] md:text-xs text-gray-400 font-medium">나만의 스페셜 러블리 캐릭터를 코디해 보세요!</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleMusic()" class="w-10 h-10 rounded-full bg-[#FFF0F3] hover:bg-[#FFCCD5] text-[#FF4D6D] flex items-center justify-center transition-colors shadow-sm" title="효과음 켜기/끄기">
+                <i id="volume-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+            <span class="hidden md:inline bg-pink-100 text-[#FF4D6D] text-xs px-3 py-1.5 rounded-full font-bold">Cute Edition v1.2</span>
+        </div>
+    </header>
+
+    <!-- 메인 레이아웃 -->
+    <main class="w-full max-w-5xl flex-grow grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch mb-4">
+        
+        <!-- 왼쪽 캐릭터 뷰어 (5단 점유) -->
+        <section class="lg:col-span-5 flex flex-col justify-between items-center bg-white/95 rounded-3xl p-4 shadow-md border border-[#FFCCD5] relative overflow-hidden min-h-[500px]">
+            
+            <!-- 배경 테마 데코 (코디되는 배경) -->
+            <div id="character-bg" class="absolute inset-0 transition-all duration-300 bg-gradient-to-b from-[#FFF0F3] to-[#FFE5EC] opacity-80 z-0"></div>
+            
+            <!-- 배경 커스텀 패턴용 레이어 -->
+            <div id="character-bg-pattern" class="absolute inset-0 z-0 opacity-10 pointer-events-none"></div>
+
+            <!-- 조작 보조 도구 (상단 배치) -->
+            <div class="w-full flex justify-between items-center z-10 relative">
+                <div class="flex gap-1">
+                    <button onclick="randomizeCharacter()" class="bg-[#FF8FAB] hover:bg-[#FF4D6D] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1 bounce-hover">
+                        <i class="fa-solid fa-dice"></i> 랜덤 코디
+                    </button>
+                    <button onclick="resetCharacter()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1 bounce-hover">
+                        <i class="fa-solid fa-arrow-rotate-left"></i> 초기화
+                    </button>
+                </div>
+                
+                <!-- 스킨톤 빠른 체인저 -->
+                <div class="flex items-center gap-1 bg-white/90 backdrop-blur-sm p-1 rounded-full border border-pink-100 shadow-sm">
+                    <span class="text-[10px] text-gray-400 font-bold px-1">피부</span>
+                    <button onclick="setSkinColor('#FFE5D9')" class="w-4 h-4 rounded-full border border-gray-300" style="background-color: #FFE5D9;" title="밝은 살구"></button>
+                    <button onclick="setSkinColor('#FFD1B3')" class="w-4 h-4 rounded-full border border-gray-300" style="background-color: #FFD1B3;" title="따뜻한 피치"></button>
+                    <button onclick="setSkinColor('#E0A96D')" class="w-4 h-4 rounded-full border border-gray-300" style="background-color: #E0A96D;" title="건강한 태닝"></button>
+                    <button onclick="setSkinColor('#D4B2D8')" class="w-4 h-4 rounded-full border border-gray-300" style="background-color: #D4B2D8;" title="신비로운 라벤더"></button>
+                </div>
+            </div>
+
+            <!-- 캐릭터 메인 SVG 캔버스 컨테이너 -->
+            <div class="relative w-full aspect-[4/5] max-w-[340px] flex items-center justify-center my-auto z-10">
+                <svg id="doll-canvas" viewBox="0 0 400 500" class="w-full h-full drop-shadow-lg">
+                    <!-- 정의부 (필터 등) -->
+                    <defs>
+                        <filter id="soft-shadow" x="-10%" y="-10%" width="120%" height="120%">
+                            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.1" />
+                        </filter>
+                    </defs>
+
+                    <!-- [0] 배경 백그라운드 추가 요소 (필요시) -->
+                    <g id="layer-bg-deco"></g>
+
+                    <!-- [1] 등 뒤 날개 / 뒤에 깔리는 머리 -->
+                    <g id="layer-wing-back" filter="url(#soft-shadow)"></g>
+                    <g id="layer-hair-back" filter="url(#soft-shadow)"></g>
+
+                    <!-- [2] 기본 몸체 (팔, 다리, 몸통, 얼굴윤곽, 귀) -->
+                    <g id="layer-body">
+                        <!-- 목선 그림자 -->
+                        <path d="M 192 195 Q 200 198 208 195 L 208 185 L 192 185 Z" fill="#E8C3B3" opacity="0.4" />
+                        <!-- 목 -->
+                        <rect x="192" y="180" width="16" height="28" rx="4" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 양쪽 귀 -->
+                        <circle cx="138" cy="142" r="11" fill="#FFE5D9" class="skin-fill" />
+                        <circle cx="138" cy="142" r="6" fill="#F4D3C5" class="skin-shadow-fill" />
+                        <circle cx="262" cy="142" r="11" fill="#FFE5D9" class="skin-fill" />
+                        <circle cx="262" cy="142" r="6" fill="#F4D3C5" class="skin-shadow-fill" />
+                        <!-- 왼팔 -->
+                        <path d="M 174 212 C 145 225 142 265 146 295 C 149 298 155 296 154 290 C 150 268 156 238 174 224 Z" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 오른팔 -->
+                        <path d="M 226 212 C 255 225 258 265 254 295 C 251 298 245 296 246 290 C 250 268 244 238 226 224 Z" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 왼다리 -->
+                        <rect x="174" y="280" width="22" height="145" rx="11" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 오른다리 -->
+                        <rect x="204" y="280" width="22" height="145" rx="11" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 몸통 (토르소) -->
+                        <path d="M 174 210 L 226 210 L 222 290 L 178 290 Z" fill="#FFE5D9" class="skin-fill" />
+                        <!-- 귀여운 얼굴 베이스 -->
+                        <circle cx="200" cy="140" r="62" fill="#FFE5D9" class="skin-fill" />
+                    </g>
+
+                    <!-- [3] 표정 레이어 (눈, 눈썹, 입, 볼터치) -->
+                    <g id="layer-face">
+                        <!-- 볼터치 -->
+                        <circle cx="162" cy="154" r="11" fill="#FF8FAB" opacity="0.4" />
+                        <circle cx="238" cy="154" r="11" fill="#FF8FAB" opacity="0.4" />
+                        <!-- 왼쪽 눈썹 -->
+                        <path d="M 152 118 Q 165 112 176 120" stroke="#5A473E" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        <!-- 오른쪽 눈썹 -->
+                        <path d="M 224 120 Q 235 112 248 118" stroke="#5A473E" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        <!-- 눈 (기본 초롱초롱 눈) -->
+                        <g id="expression-eyes">
+                            <!-- 왼쪽 눈 -->
+                            <ellipse cx="168" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                            <circle cx="164" cy="133" r="5" fill="#FFFFFF" />
+                            <circle cx="171" cy="141" r="2.5" fill="#FFFFFF" />
+                            <path d="M 154 135 L 150 133" stroke="#3D2B1F" stroke-width="2" stroke-linecap="round" />
+                            <!-- 오른쪽 눈 -->
+                            <ellipse cx="232" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                            <circle cx="228" cy="133" r="5" fill="#FFFFFF" />
+                            <circle cx="235" cy="141" r="2.5" fill="#FFFFFF" />
+                            <path d="M 246 135 L 250 133" stroke="#3D2B1F" stroke-width="2" stroke-linecap="round" />
+                        </g>
+                        <!-- 입 (스마일) -->
+                        <g id="expression-mouth">
+                            <path d="M 194 156 Q 200 162 206 156" stroke="#3D2B1F" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                        </g>
+                    </g>
+
+                    <!-- [4] 언더웨어 (속옷 베이스 - 평소에 가려짐) -->
+                    <g id="layer-underwear">
+                        <rect x="174" y="215" width="52" height="22" rx="4" fill="#FFA5AB" opacity="0.8" />
+                        <path d="M 178 274 L 222 274 L 216 290 L 184 290 Z" fill="#FFA5AB" opacity="0.8" />
+                    </g>
+
+                    <!-- [5] 신발/양말 레이어 -->
+                    <g id="layer-shoes" filter="url(#soft-shadow)"></g>
+
+                    <!-- [6] 하의 (치마, 바지 등) -->
+                    <g id="layer-bottom" filter="url(#soft-shadow)"></g>
+
+                    <!-- [7] 상의 / 원피스 (원피스는 상의 레이어에 그리는 걸 원칙으로 하거나 하의를 가림) -->
+                    <g id="layer-top" filter="url(#soft-shadow)"></g>
+
+                    <!-- [8] 앞머리 및 앞구레나룻 -->
+                    <g id="layer-hair-front" filter="url(#soft-shadow)"></g>
+
+                    <!-- [9] 머리 위 액세서리 (안경, 모자, 가방, 핀 등) -->
+                    <g id="layer-accessory" filter="url(#soft-shadow)"></g>
+                </svg>
+            </div>
+
+            <!-- 스냅샷 및 쉐어링 도구 -->
+            <div class="w-full bg-[#FFF0F3] py-2 px-4 rounded-2xl flex justify-between items-center z-10 border border-pink-100">
+                <span class="text-xs text-gray-500 font-bold fancy-font"><i class="fa-solid fa-camera"></i> 오늘의 다이어리</span>
+                <button onclick="takeSnapshot()" class="bg-[#FF4D6D] hover:bg-[#C9184A] text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-md transition-all bounce-hover flex items-center gap-1">
+                    <i class="fa-solid fa-heart"></i> 스냅샷 저장
+                </button>
+            </div>
+
+        </section>
+
+        <!-- 오른쪽 옷장 & 선택 패널 (7단 점유) -->
+        <section class="lg:col-span-7 flex flex-col bg-white rounded-3xl p-4 shadow-md border border-[#FFCCD5] overflow-hidden">
+            
+            <!-- 옷장 카테고리 탭 (가로 스크롤 가능) -->
+            <div class="flex gap-2 overflow-x-auto pb-2 mb-4 border-b border-pink-100 custom-scrollbar whitespace-nowrap">
+                <button onclick="switchCategory('hair')" id="tab-hair" class="category-tab bg-[#FF4D6D] text-white px-4 py-2 rounded-2xl text-sm font-bold shadow-sm transition-all flex items-center gap-1">
+                    👧 헤어
+                </button>
+                <button onclick="switchCategory('top')" id="tab-top" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    👚 상의
+                </button>
+                <button onclick="switchCategory('bottom')" id="tab-bottom" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    👗 하의/드레스
+                </button>
+                <button onclick="switchCategory('shoes')" id="tab-shoes" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    👟 슈즈
+                </button>
+                <button onclick="switchCategory('accessory')" id="tab-accessory" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    👑 액세서리
+                </button>
+                <button onclick="switchCategory('face')" id="tab-face" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    👀 표정
+                </button>
+                <button onclick="switchCategory('background')" id="tab-background" class="category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1">
+                    🏞️ 배경
+                </button>
+            </div>
+
+            <!-- 디테일 컬러 팔레트 (헤어, 눈 등 커스터마이징 가능한 세부 설정) -->
+            <div id="color-palette-container" class="mb-4 bg-[#FFF0F3] p-3 rounded-2xl border border-pink-100 flex flex-wrap gap-2 items-center">
+                <span class="text-xs font-bold text-gray-600"><i class="fa-solid fa-palette"></i> 컬러 픽커:</span>
+                <div class="flex gap-1.5" id="color-palette-buttons">
+                    <!-- 헤어 컬러 스위치 버튼들이 동적으로 렌더링되거나 세팅됩니다 -->
+                </div>
+            </div>
+
+            <!-- 아이템 리스트 그리드 영역 -->
+            <div id="item-grid" class="flex-grow grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 overflow-y-auto max-h-[380px] pr-1 custom-scrollbar">
+                <!-- 옷장의 각 의상 아이템 리스트가 동적으로 렌더링됩니다 -->
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 스냅샷 촬영 시 팝업 띄우는 모달 -->
+    <div id="snapshot-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-5 max-w-sm w-11/12 mx-auto text-center border-4 border-[#FFCCD5] shadow-2xl relative">
+            <button onclick="closeSnapshotModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-xl">
+                <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+            <div class="fancy-font text-2xl font-bold text-[#FF4D6D] mb-4">✨ 코디 다이어리 완성 ✨</div>
+            
+            <!-- 폴라로이드 스타일 프레임 -->
+            <div class="bg-white p-3 pb-8 rounded-lg shadow-md border border-gray-100 mx-auto max-w-[280px]" id="polaroid-frame">
+                <div class="bg-gray-50 aspect-[4/5] rounded overflow-hidden flex items-center justify-center border border-gray-100" id="snapshot-image-container">
+                    <!-- SVG 복사본 또는 캔버스가 이 자리에 드로잉됩니다 -->
+                </div>
+                <div class="mt-4 fancy-font text-xl text-[#FF7096] border-b border-dashed border-pink-200 pb-1 italic">
+                    My Sweet Doll Style
+                </div>
+            </div>
+
+            <div class="mt-4 flex gap-2 justify-center">
+                <button onclick="downloadSnapshot()" class="bg-[#FF4D6D] hover:bg-[#C9184A] text-white px-5 py-2 rounded-full font-bold text-sm shadow-md transition-all bounce-hover">
+                    <i class="fa-solid fa-download"></i> PC/폰 저장
+                </button>
+                <button onclick="closeSnapshotModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-500 px-5 py-2 rounded-full font-bold text-sm transition-all">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 라이선스 및 간략 사용법 -->
+    <footer class="w-full text-center text-[11px] text-gray-400 font-medium py-2">
+        <p>💘 마우스로 아이템 카테고리를 눌러 마음껏 코디해 보세요! 예쁘게 어울리는 컬러도 지정해보세요.</p>
+        <p class="mt-0.5">&copy; 2026 Lovely Dress-up Studio. Built with Pure Vector Arts.</p>
+    </footer>
+
+    <!-- 게임 비즈니스 로직 스크립트 -->
+    <script>
+        // 전역 상태 변수들
+        let activeCategory = 'hair';
+        let soundEnabled = true;
+
+        // 코디 레이어 상태
+        const state = {
+            skinColor: '#FFE5D9',
+            hair: { id: 'hair-long', color: '#D4A373' }, // 아이템 ID, 염색 컬러
+            top: null,
+            bottom: null,
+            shoes: null,
+            accessory: [], // 여러 액세서리 허용 (동시 착용 가능하도록 배열 처리)
+            expression: { id: 'eye-basic', mouth: 'mouth-smile' },
+            background: { id: 'bg-warm-pink', type: 'gradient' }
+        };
+
+        // 헤어 컬러 리스트
+        const hairColors = [
+            { name: '금발', value: '#FFE066' },
+            { name: '브라운', value: '#B5835A' },
+            { name: '핑크', value: '#FF8FAB' },
+            { name: '민트', value: '#A8DADC' },
+            { name: '퍼플', value: '#D4B2D8' },
+            { name: '블랙', value: '#353A40' },
+            { name: '오렌지', value: '#FF9F1C' },
+            { name: '체리', value: '#E63946' }
+        ];
+
+        // 깜찍한 사운드 재생 함수 (Web Audio API)
+        function playCuteSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                
+                if (type === 'click') {
+                    // 가벼운 드레스업 클릭 소리
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.1);
+                } else if (type === 'equip') {
+                    // 옷 입힐 때 뾰로롱 소리
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(1600, ctx.currentTime + 0.15);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } else if (type === 'random') {
+                    // 주사위 굴릴 때 신나는 삐빕 소리
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(400, ctx.currentTime);
+                    osc.frequency.setValueAtTime(800, ctx.currentTime + 0.05);
+                    osc.frequency.setValueAtTime(1200, ctx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.25);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.25);
+                } else if (type === 'reset') {
+                    // 해제 소리
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1000, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.2);
+                }
+            } catch (e) {
+                console.log("Audio play error", e);
+            }
+        }
+
+        // 사운드 토글
+        function toggleMusic() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('volume-icon');
+            if (soundEnabled) {
+                icon.className = "fa-solid fa-volume-high";
+                playCuteSound('click');
+            } else {
+                icon.className = "fa-solid fa-volume-xmark";
+            }
+        }
+
+        // 스킨 톤 적용
+        function setSkinColor(color) {
+            state.skinColor = color;
+            playCuteSound('click');
+            
+            // 모든 스킨 레이어 색상 변경
+            const skinFills = document.querySelectorAll('.skin-fill');
+            skinFills.forEach(el => el.setAttribute('fill', color));
+
+            // 스킨 그림자 색상도 분위기에 맞게 변경
+            let shadowColor = '#E2B19D';
+            if (color === '#FFE5D9') shadowColor = '#F4D3C5';
+            else if (color === '#FFD1B3') shadowColor = '#E3A68F';
+            else if (color === '#E0A96D') shadowColor = '#C1894D';
+            else if (color === '#D4B2D8') shadowColor = '#B28FB8';
+            
+            const shadowFills = document.querySelectorAll('.skin-shadow-fill');
+            shadowFills.forEach(el => el.setAttribute('fill', shadowColor));
+        }
+
+        // 헤어 컬러 적용
+        function setHairColor(color) {
+            state.hair.color = color;
+            playCuteSound('click');
+            
+            // 실시간 머리털 색상 fill 업데이트
+            const hairFills = document.querySelectorAll('.hair-dye');
+            hairFills.forEach(el => el.setAttribute('fill', color));
+        }
+
+        // 커스텀 모달 알림창
+        function showAlert(title, msg) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = msg;
+            const modal = document.getElementById('custom-alert');
+            const card = document.getElementById('alert-card');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+        }
+
+        function closeAlert() {
+            const modal = document.getElementById('custom-alert');
+            const card = document.getElementById('alert-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            card.classList.add('scale-95');
+            card.classList.remove('scale-100');
+        }
+
+        // ==========================================
+        // 아이템 에셋 데이터베이스 (모든 옷은 SVG 코드화됨)
+        // ==========================================
+        const items = {
+            hair: [
+                {
+                    id: 'hair-long',
+                    name: '러블리 롱 트윈테일',
+                    icon: '👩‍🦰',
+                    backSvg: `
+                        <path class="hair-dye" d="M 120 140 C 100 160 80 200 80 280 C 80 320 110 350 110 320 C 110 250 130 180 150 160 Z" fill="__COLOR__"/>
+                        <path class="hair-dye" d="M 280 140 C 300 160 320 200 320 280 C 320 320 290 350 290 320 C 290 250 270 180 250 160 Z" fill="__COLOR__"/>
+                    `,
+                    frontSvg: `
+                        <!-- 앞머리 뱅 -->
+                        <path class="hair-dye" d="M 135 110 C 150 90 250 90 265 110 C 270 125 260 145 255 145 C 240 120 160 120 145 145 C 140 145 130 125 135 110 Z" fill="__COLOR__"/>
+                        <!-- 옆머리 -->
+                        <path class="hair-dye" d="M 138 120 C 130 135 125 180 128 200 C 131 200 136 195 136 190 C 136 170 138 140 144 130 Z" fill="__COLOR__"/>
+                        <path class="hair-dye" d="M 262 120 C 270 135 275 180 272 200 C 269 200 264 195 264 190 C 264 170 262 140 256 130 Z" fill="__COLOR__"/>
+                        <!-- 양갈래 방울 -->
+                        <circle cx="124" cy="142" r="5" fill="#FF4D6D" />
+                        <circle cx="276" cy="142" r="5" fill="#FF4D6D" />
+                    `
+                },
+                {
+                    id: 'hair-short',
+                    name: '단정한 단발 태슬컷',
+                    icon: '💇‍♀️',
+                    backSvg: `
+                        <!-- 뒷머리 받침 -->
+                        <path class="hair-dye" d="M 134 140 C 134 160 140 200 160 210 L 240 210 C 260 200 266 160 266 140 Z" fill="__COLOR__"/>
+                    `,
+                    frontSvg: `
+                        <!-- 앞머리 가르마 -->
+                        <path class="hair-dye" d="M 134 130 C 134 110 150 90 200 95 C 250 90 266 110 266 130 C 266 175 258 190 254 190 C 254 150 240 130 200 130 C 160 130 146 150 146 190 C 142 190 134 175 134 130 Z" fill="__COLOR__"/>
+                    `
+                },
+                {
+                    id: 'hair-ponytail',
+                    name: '발랄한 하이 포니테일',
+                    icon: '👱‍♀️',
+                    backSvg: `
+                        <!-- 포니테일 꼬리 -->
+                        <path class="hair-dye" d="M 220 110 C 260 90 320 120 300 200 C 290 220 280 230 275 210 C 275 170 240 140 220 140 Z" fill="__COLOR__"/>
+                        <!-- 머리 묶음 방울 -->
+                        <ellipse cx="225" cy="115" rx="8" ry="12" fill="#FFA5AB" />
+                    `,
+                    frontSvg: `
+                        <!-- 앞머리 -->
+                        <path class="hair-dye" d="M 134 125 C 134 100 266 100 266 125 C 266 140 256 140 250 130 C 230 115 170 115 150 130 C 144 140 134 140 134 125 Z" fill="__COLOR__"/>
+                        <!-- 애교 머리 -->
+                        <path class="hair-dye" d="M 136 130 C 132 150 132 180 136 190 C 138 190 140 180 140 150 Z" fill="__COLOR__"/>
+                        <path class="hair-dye" d="M 264 130 C 268 150 268 180 264 190 C 262 190 260 180 260 150 Z" fill="__COLOR__"/>
+                    `
+                },
+                {
+                    id: 'hair-gothic',
+                    name: '우아한 웨이브 웨이브',
+                    icon: '👩‍🦱',
+                    backSvg: `
+                        <!-- 뒷머리 풍성한 웨이브 -->
+                        <path class="hair-dye" d="M 130 140 C 90 180 90 280 110 320 C 120 340 140 320 130 290 C 120 260 130 200 145 170 Z" fill="__COLOR__"/>
+                        <path class="hair-dye" d="M 270 140 C 310 180 310 280 290 320 C 280 340 260 320 270 290 C 280 260 270 200 255 170 Z" fill="__COLOR__"/>
+                    `,
+                    frontSvg: `
+                        <!-- 우아한 여신 여신 앞머리 -->
+                        <path class="hair-dye" d="M 135 120 C 145 90 255 90 265 120 C 270 140 255 155 245 135 C 235 115 165 115 155 135 C 145 155 130 140 135 120 Z" fill="__COLOR__"/>
+                        <!-- 늘어지는 웨이브 앞단 -->
+                        <path class="hair-dye" d="M 138 135 C 130 160 145 200 138 220 C 135 210 136 180 142 150 Z" fill="__COLOR__"/>
+                        <path class="hair-dye" d="M 262 135 C 270 160 255 200 262 220 C 265 210 264 180 258 150 Z" fill="__COLOR__"/>
+                    `
+                }
+            ],
+            top: [
+                {
+                    id: 'top-pink-hoodie',
+                    name: '루즈핏 레몬 후드',
+                    icon: '🧥',
+                    svg: `
+                        <!-- 오버핏 후드 -->
+                        <path d="M 155 205 Q 200 195 245 205 L 250 255 Q 200 265 150 255 Z" fill="#FFEAA7" />
+                        <!-- 후드 끈 -->
+                        <line x1="192" y1="215" x2="192" y2="240" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" />
+                        <line x1="208" y1="215" x2="208" y2="240" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" />
+                        <circle cx="192" cy="242" r="2.5" fill="#FF7675" />
+                        <circle cx="208" cy="242" r="2.5" fill="#FF7675" />
+                        <!-- 소매 -->
+                        <path d="M 174 212 L 152 230 L 160 240 L 175 224 Z" fill="#FFEAA7" />
+                        <path d="M 226 212 L 248 230 L 240 240 L 225 224 Z" fill="#FFEAA7" />
+                        <!-- 모자 카라부분 -->
+                        <path d="M 172 205 Q 200 220 228 205" fill="none" stroke="#E5BA46" stroke-width="3" stroke-linecap="round" />
+                    `
+                },
+                {
+                    id: 'top-sailor',
+                    name: '파스텔 세일러 블라우스',
+                    icon: '👚',
+                    svg: `
+                        <!-- 메인 블라우스 바디 -->
+                        <path d="M 172 208 L 228 208 L 224 250 L 176 250 Z" fill="#FFFFFF" />
+                        <!-- 카라 (연하늘) -->
+                        <polygon points="172,208 200,225 180,225" fill="#A8DADC" />
+                        <polygon points="228,208 200,225 220,225" fill="#A8DADC" />
+                        <polygon points="172,208 185,195 200,205" fill="#A8DADC" />
+                        <polygon points="228,208 215,195 200,205" fill="#A8DADC" />
+                        <!-- 빨간 리본 -->
+                        <path d="M 194 220 L 206 220 L 200 230 Z" fill="#E63946" />
+                        <path d="M 194 220 Q 185 228 190 238" stroke="#E63946" stroke-width="2" fill="none" />
+                        <path d="M 206 220 Q 215 228 210 238" stroke="#E63946" stroke-width="2" fill="none" />
+                        <!-- 소매 흰색 -->
+                        <path d="M 174 212 L 155 225 L 161 233 L 174 222 Z" fill="#FFFFFF" />
+                        <path d="M 226 212 L 245 225 L 239 233 L 226 222 Z" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'top-ribbon-pink',
+                    name: '러블리 리본 오프숄더',
+                    icon: '👚',
+                    svg: `
+                        <!-- 오프숄더 핑크 셔츠 -->
+                        <path d="M 170 215 L 230 215 L 225 250 L 175 250 Z" fill="#FFB3C6" />
+                        <!-- 레이스 윗단 -->
+                        <rect x="168" y="215" width="64" height="6" rx="3" fill="#FFF0F3" />
+                        <!-- 커다란 중앙 리본 -->
+                        <circle cx="200" cy="225" r="5" fill="#FF4D6D" />
+                        <path d="M 200 225 L 188 218 L 188 232 Z" fill="#FF4D6D" />
+                        <path d="M 200 225 L 212 218 L 212 232 Z" fill="#FF4D6D" />
+                    `
+                },
+                {
+                    id: 'top-bear-knit',
+                    name: '큐티 곰돌이 니트',
+                    icon: '🧶',
+                    svg: `
+                        <!-- 니트 베스트 갈색 -->
+                        <path d="M 172 205 L 228 205 L 225 255 L 175 255 Z" fill="#D5BDAF" />
+                        <path d="M 174 212 L 155 235 L 163 241 L 174 222 Z" fill="#D5BDAF" />
+                        <path d="M 226 212 L 245 235 L 237 241 L 226 222 Z" fill="#D5BDAF" />
+                        <!-- 곰돌이 얼굴 자수 -->
+                        <circle cx="200" cy="232" r="10" fill="#F5EBE0" />
+                        <circle cx="192" cy="223" r="3" fill="#F5EBE0" />
+                        <circle cx="208" cy="223" r="3" fill="#F5EBE0" />
+                        <circle cx="192" cy="223" r="1.5" fill="#4A3B32" />
+                        <circle cx="208" cy="223" r="1.5" fill="#4A3B32" />
+                        <!-- 곰 얼굴 디테일 -->
+                        <circle cx="200" cy="235" r="4.5" fill="#E3D5CA" />
+                        <circle cx="200" cy="234" r="1" fill="#4A3B32" />
+                    `
+                }
+            ],
+            bottom: [
+                {
+                    id: 'bottom-denim-shorts',
+                    name: '롤업 데님 숏팬츠',
+                    icon: '🩳',
+                    svg: `
+                        <!-- 청바지 핫팬츠 -->
+                        <path d="M 174 250 L 226 250 L 226 278 L 202 278 L 202 270 L 198 270 L 198 278 L 174 278 Z" fill="#457B9D" />
+                        <!-- 롤업 단 선명하게 -->
+                        <rect x="174" y="274" width="24" height="4" fill="#A8DADC" rx="1" />
+                        <rect x="202" y="274" width="24" height="4" fill="#A8DADC" rx="1" />
+                        <!-- 벨트 루프 및 스티치 -->
+                        <line x1="174" y1="254" x2="226" y2="254" stroke="#E9C46A" stroke-width="1.5" stroke-dasharray="3,3" />
+                    `
+                },
+                {
+                    id: 'bottom-pink-skirt',
+                    name: '러블리 테니스 스커트',
+                    icon: '👗',
+                    svg: `
+                        <!-- 분홍 테니스 스커트 (주름 형태) -->
+                        <path d="M 176 248 L 224 248 L 236 295 L 164 295 Z" fill="#FF8FAB" />
+                        <!-- 치마 주름선 그림자 효과 -->
+                        <line x1="184" y1="248" x2="176" y2="295" stroke="#FF5C8A" stroke-width="2.5" />
+                        <line x1="194" y1="248" x2="190" y2="295" stroke="#FF5C8A" stroke-width="2.5" />
+                        <line x1="206" y1="248" x2="210" y2="295" stroke="#FF5C8A" stroke-width="2.5" />
+                        <line x1="216" y1="248" x2="224" y2="295" stroke="#FF5C8A" stroke-width="2.5" />
+                        <!-- 흰색 격자 벨트 -->
+                        <rect x="175" y="248" width="50" height="4" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'bottom-magic-dress',
+                    name: '[세트] 마법소녀 발랄 드레스',
+                    icon: '🧙‍♀️',
+                    isDress: true, // 원피스는 상하의 일체형 처리용 플래그
+                    svg: `
+                        <!-- 상하의 일체형 마법드레스 (기존 상의 영역까지 덮어씌움) -->
+                        <!-- 상의탑 부분 -->
+                        <path d="M 172 205 L 228 205 L 224 248 L 176 248 Z" fill="#9B5DE5" />
+                        <!-- 가슴께 별장식 -->
+                        <polygon points="200,210 203,217 210,217 205,221 207,228 200,224 193,228 195,221 190,217 197,217" fill="#FEE440" />
+                        <!-- 어깨 뽕 소매 -->
+                        <circle cx="172" cy="212" r="8" fill="#F15BB5" />
+                        <circle cx="228" cy="212" r="8" fill="#F15BB5" />
+                        <!-- 언밸런스 플레어 스커트 -->
+                        <path d="M 176 248 L 224 248 L 246 305 L 154 305 Z" fill="#F15BB5" />
+                        <!-- 이중 레이스 밑단 -->
+                        <path d="M 152 305 Q 160 312 168 305 Q 176 312 184 305 Q 192 312 200 305 Q 208 312 216 305 Q 224 312 232 305 Q 240 312 248 305" fill="none" stroke="#FFFFFF" stroke-width="3" />
+                        <!-- 리본 오비 -->
+                        <rect x="175" y="246" width="50" height="5" fill="#FEE440" />
+                    `
+                },
+                {
+                    id: 'bottom-suspenders',
+                    name: '멜빵 데님 스커트',
+                    icon: '👗',
+                    svg: `
+                        <!-- 멜빵 끈 -->
+                        <rect x="180" y="205" width="4" height="45" fill="#457B9D" />
+                        <rect x="216" y="205" width="4" height="45" fill="#457B9D" />
+                        <!-- 스커트 바디 -->
+                        <path d="M 174 245 L 226 245 L 232 290 L 168 290 Z" fill="#457B9D" />
+                        <!-- 가운데 주머니 -->
+                        <path d="M 192 250 L 208 250 L 206 264 L 194 264 Z" fill="#1D3557" />
+                        <!-- 멜빵 단추 -->
+                        <circle cx="182" cy="248" r="2.5" fill="#E9C46A" />
+                        <circle cx="218" cy="248" r="2.5" fill="#E9C46A" />
+                    `
+                }
+            ],
+            shoes: [
+                {
+                    id: 'shoes-sneakers',
+                    name: '파스텔 핑크 어글리 슈즈',
+                    icon: '👟',
+                    svg: `
+                        <!-- 발목 양말 -->
+                        <rect x="174" y="390" width="22" height="15" fill="#FFFFFF" />
+                        <rect x="204" y="390" width="22" height="15" fill="#FFFFFF" />
+                        <rect x="174" y="390" width="22" height="3" fill="#FF8FAB" />
+                        <rect x="204" y="390" width="22" height="3" fill="#FF8FAB" />
+                        
+                        <!-- 스니커즈 (왼발) -->
+                        <path d="M 170 410 L 198 410 L 198 430 L 166 430 Z" fill="#FFC2D1" />
+                        <ellipse cx="174" cy="426" rx="8" ry="4" fill="#FFFFFF" />
+                        <!-- 스니커즈 (오른발) -->
+                        <path d="M 202 410 L 230 410 L 234 430 L 202 430 Z" fill="#FFC2D1" />
+                        <ellipse cx="226" cy="426" rx="8" ry="4" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'shoes-ribbon-maryjanes',
+                    name: '러블리 리본 메리제인',
+                    icon: '🥿',
+                    svg: `
+                        <!-- 검은색 구두 메리제인 -->
+                        <!-- 발목 스트랩 -->
+                        <rect x="174" y="405" width="22" height="4" fill="#2B2D42" />
+                        <rect x="204" y="405" width="22" height="4" fill="#2B2D42" />
+                        <!-- 메인 구두 몸통 -->
+                        <path d="M 172 412 L 198 412 L 198 428 L 168 428 Z" fill="#2B2D42" />
+                        <path d="M 202 412 L 228 412 L 232 428 L 202 428 Z" fill="#2B2D42" />
+                        <!-- 귀여운 흰 양말 매치 -->
+                        <rect x="174" y="380" width="22" height="25" fill="#FFFFFF" />
+                        <rect x="204" y="380" width="22" height="25" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'shoes-boots',
+                    name: '코지 브라운 앵클 부츠',
+                    icon: '👢',
+                    svg: `
+                        <!-- 브라운 부츠 가죽 느낌 -->
+                        <path d="M 172 385 L 198 385 L 198 428 L 168 428 Z" fill="#9C6644" />
+                        <path d="M 202 385 L 228 385 L 232 428 L 202 428 Z" fill="#9C6644" />
+                        <!-- 부츠 굽 부분 고정 -->
+                        <rect x="168" y="424" width="30" height="4" fill="#4B2D1B" rx="1" />
+                        <rect x="202" y="424" width="30" height="4" fill="#4B2D1B" rx="1" />
+                    `
+                }
+            ],
+            accessory: [
+                {
+                    id: 'acc-cat-ears',
+                    name: '보들보들 핑크 네코미미',
+                    icon: '🐱',
+                    svg: `
+                        <!-- 네코미미 헤어밴드 -->
+                        <path d="M 155 105 Q 200 95 245 105" fill="none" stroke="#3D2B1F" stroke-width="4" />
+                        <!-- 왼쪽 귀 -->
+                        <polygon points="152,105 136,75 174,90" fill="#FFB3C6" stroke="#3D2B1F" stroke-width="2" />
+                        <polygon points="156,101 144,81 169,91" fill="#FFD1B3" />
+                        <!-- 오른쪽 귀 -->
+                        <polygon points="248,105 264,75 226,90" fill="#FFB3C6" stroke="#3D2B1F" stroke-width="2" />
+                        <polygon points="244,101 256,81 231,91" fill="#FFD1B3" />
+                    `
+                },
+                {
+                    id: 'acc-glasses',
+                    name: '스마트 동글이 안경',
+                    icon: '👓',
+                    svg: `
+                        <!-- 로즈골드 안경 안경테 -->
+                        <circle cx="174" cy="138" r="16" fill="none" stroke="#D4A373" stroke-width="3" />
+                        <circle cx="226" cy="138" r="16" fill="none" stroke="#D4A373" stroke-width="3" />
+                        <!-- 안경 브릿지 -->
+                        <path d="M 190 138 L 210 138" stroke="#D4A373" stroke-width="3" />
+                        <!-- 안경 다리 양옆 살짝 -->
+                        <path d="M 158 138 L 142 134" stroke="#D4A373" stroke-width="2.5" />
+                        <path d="M 242 138 L 258 134" stroke="#D4A373" stroke-width="2.5" />
+                        <!-- 렌즈 글래스 광택효과 -->
+                        <path d="M 166 128 L 178 144" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+                        <path d="M 218 128 L 230 144" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+                    `
+                },
+                {
+                    id: 'acc-ribbon-pin',
+                    name: '공주님 보라 왕리본 핀',
+                    icon: '🎀',
+                    svg: `
+                        <!-- 머리 핀 장식 (좌상단 배치) -->
+                        <circle cx="150" cy="115" r="4.5" fill="#9B5DE5" />
+                        <path d="M 150 115 L 138 108 L 138 122 Z" fill="#9B5DE5" />
+                        <path d="M 150 115 L 162 108 L 162 122 Z" fill="#9B5DE5" />
+                        <path d="M 150 115 L 144 128" stroke="#9B5DE5" stroke-width="2.5" />
+                        <path d="M 150 115 L 156 128" stroke="#9B5DE5" stroke-width="2.5" />
+                    `
+                },
+                {
+                    id: 'acc-heart-bag',
+                    name: '러블리 하트 체인백',
+                    icon: '👜',
+                    svg: `
+                        <!-- 크로스백 형태로 메는 가방 줄 -->
+                        <path d="M 174 214 Q 210 250 240 285" fill="none" stroke="#E9C46A" stroke-width="2" stroke-dasharray="3,3" />
+                        <!-- 하트 가방 본체 (우하단 골반 쯤에 메고 있음) -->
+                        <path d="M 240 285 C 235 275 222 278 230 290 L 240 300 L 250 290 C 258 278 245 275 240 285 Z" fill="#FF4D6D" stroke="#FFFFFF" stroke-width="1.5" />
+                    `
+                },
+                {
+                    id: 'acc-fairy-wing',
+                    name: '[망토] 신비한 요정의 날개',
+                    icon: '🧚‍♀️',
+                    isBack: true, // 뒤쪽에 깔리도록 렌더링 설정하는 플래그
+                    svg: `
+                        <!-- 요정 실루엣 날개 2쌍 (등 뒤로 보냄) -->
+                        <!-- 왼쪽 상단 날개 -->
+                        <path d="M 160 215 C 100 180 60 200 80 250 C 90 270 120 260 160 225 Z" fill="#D8F3DC" opacity="0.75" stroke="#95D5B2" stroke-width="1.5" />
+                        <!-- 오른쪽 상단 날개 -->
+                        <path d="M 240 215 C 300 180 340 200 320 250 C 310 270 280 260 240 225 Z" fill="#D8F3DC" opacity="0.75" stroke="#95D5B2" stroke-width="1.5" />
+                        <!-- 왼쪽 하단 날개 -->
+                        <path d="M 165 230 C 110 230 90 270 110 300 C 120 310 140 290 165 245 Z" fill="#B7E4C7" opacity="0.6" stroke="#75C293" stroke-width="1.5" />
+                        <!-- 오른쪽 하단 날개 -->
+                        <path d="M 235 230 C 290 230 310 270 290 300 C 280 310 260 290 235 245 Z" fill="#B7E4C7" opacity="0.6" stroke="#75C293" stroke-width="1.5" />
+                    `
+                }
+            ],
+            face: [
+                {
+                    id: 'eye-basic',
+                    name: '기본 초롱 눈빛',
+                    icon: '👀',
+                    type: 'eyes',
+                    svg: `
+                        <!-- 왼쪽 눈 -->
+                        <ellipse cx="168" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                        <circle cx="164" cy="133" r="5" fill="#FFFFFF" />
+                        <circle cx="171" cy="141" r="2.5" fill="#FFFFFF" />
+                        <path d="M 154 135 L 150 133" stroke="#3D2B1F" stroke-width="2" stroke-linecap="round" />
+                        <!-- 오른쪽 눈 -->
+                        <ellipse cx="232" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                        <circle cx="228" cy="133" r="5" fill="#FFFFFF" />
+                        <circle cx="235" cy="141" r="2.5" fill="#FFFFFF" />
+                        <path d="M 246 135 L 250 133" stroke="#3D2B1F" stroke-width="2" stroke-linecap="round" />
+                    `
+                },
+                {
+                    id: 'eye-twinkle',
+                    name: '별빛 총총 눈빛',
+                    icon: '🤩',
+                    type: 'eyes',
+                    svg: `
+                        <!-- 왼쪽 눈 (별 모양 하이라이트) -->
+                        <ellipse cx="168" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                        <polygon points="168,131 170,135 174,135 171,138 172,142 168,139 164,142 165,138 162,135 166,135" fill="#FFF" />
+                        <circle cx="164" cy="141" r="2" fill="#FFFFFF" />
+                        <!-- 오른쪽 눈 -->
+                        <ellipse cx="232" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                        <polygon points="232,131 234,135 238,135 235,138 236,142 232,139 228,142 229,138 226,135 230,135" fill="#FFF" />
+                        <circle cx="228" cy="141" r="2" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'eye-wink',
+                    name: '깜찍 윙크 표정',
+                    icon: '😉',
+                    type: 'eyes',
+                    svg: `
+                        <!-- 왼쪽 윙크 라인 -->
+                        <path d="M 156 138 Q 168 148 180 138" stroke="#3D2B1F" stroke-width="4.5" fill="none" stroke-linecap="round" />
+                        <!-- 오른쪽 정식 눈 -->
+                        <ellipse cx="232" cy="138" rx="12" ry="14" fill="#3D2B1F" />
+                        <circle cx="228" cy="133" r="5" fill="#FFFFFF" />
+                        <circle cx="235" cy="141" r="2.5" fill="#FFFFFF" />
+                    `
+                },
+                {
+                    id: 'mouth-smile',
+                    name: '헤벌쭉 큐티 입',
+                    icon: '😀',
+                    type: 'mouth',
+                    svg: `
+                        <path d="M 194 156 Q 200 162 206 156" stroke="#3D2B1F" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    `
+                },
+                {
+                    id: 'mouth-cat',
+                    name: '오물오물 냥이 입',
+                    icon: '🐱',
+                    type: 'mouth',
+                    svg: `
+                        <path d="M 194 157 Q 197 160 200 157 Q 203 160 206 157" stroke="#3D2B1F" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                    `
+                }
+            ],
+            background: [
+                { id: 'bg-warm-pink', name: '스트로베리 크림', icon: '🌸', type: 'gradient', value: 'linear-gradient(to bottom, #FFF0F3, #FFE5EC)', color: '#FFE5EC' },
+                { id: 'bg-mint-breeze', name: '상큼 샤베트 민트', icon: '🌿', type: 'gradient', value: 'linear-gradient(to bottom, #E8F5E9, #C8E6C9)', color: '#C8E6C9' },
+                { id: 'bg-purple-mist', name: '은은 신비 라벤더', icon: '🌌', type: 'gradient', value: 'linear-gradient(to bottom, #F3E5F5, #E1BEE7)', color: '#E1BEE7' },
+                { id: 'bg-sunshine', name: '포근 상큼 레몬옐로', icon: '☀️', type: 'gradient', value: 'linear-gradient(to bottom, #FFFDE7, #FFF9C4)', color: '#FFF9C4' },
+                { id: 'bg-night-stars', name: '로맨틱 은하수 밤하늘', icon: '⭐', type: 'pattern', value: 'stars', color: '#1D1A39' }
+            ]
+        };
+
+        // ==========================================
+        // 다이나믹 UI 렌더러 & 인터랙션 로직
+        // ==========================================
+
+        // 카테고리 전환하기
+        function switchCategory(cat) {
+            activeCategory = cat;
+            playCuteSound('click');
+            
+            // 모든 탭 스타일 초기화
+            document.querySelectorAll('.category-tab').forEach(btn => {
+                btn.className = "category-tab bg-[#FFF0F3] text-gray-600 hover:bg-[#FFCCD5] px-4 py-2 rounded-2xl text-sm font-bold transition-all flex items-center gap-1";
+            });
+
+            // 현재 탭 활성화
+            const activeTab = document.getElementById(`tab-${cat}`);
+            if (activeTab) {
+                activeTab.className = "category-tab bg-[#FF4D6D] text-white px-4 py-2 rounded-2xl text-sm font-bold shadow-sm transition-all flex items-center gap-1";
+            }
+
+            // 헤어 컬러 팔레트 유무 제어
+            const palette = document.getElementById('color-palette-container');
+            if (cat === 'hair') {
+                palette.classList.remove('hidden');
+                renderColorPalette();
+            } else {
+                palette.classList.add('hidden');
+            }
+
+            renderItemGrid();
+        }
+
+        // 컬러 팔레트 렌더링
+        function renderColorPalette() {
+            const container = document.getElementById('color-palette-buttons');
+            container.innerHTML = '';
+            
+            hairColors.forEach(color => {
+                const btn = document.createElement('button');
+                btn.className = `w-7 h-7 rounded-full border-2 transition-all hover:scale-110 ${state.hair.color === color.value ? 'border-[#FF4D6D] scale-110 shadow-md' : 'border-white'}`;
+                btn.style.backgroundColor = color.value;
+                btn.title = color.name;
+                btn.onclick = () => {
+                    setHairColor(color.value);
+                    renderColorPalette(); // 체크 리렌더링
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // 아이템 그리드 출력하기
+        function renderItemGrid() {
+            const grid = document.getElementById('item-grid');
+            grid.innerHTML = '';
+
+            const list = items[activeCategory];
+            if (!list) return;
+
+            // '비우기 / 안입기' 기본 아이템 추가 (헤어, 표정, 배경 제외)
+            if (activeCategory !== 'hair' && activeCategory !== 'face' && activeCategory !== 'background') {
+                const clearCard = document.createElement('div');
+                clearCard.className = "flex flex-col items-center justify-center p-3 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 cursor-pointer hover:bg-red-50 hover:border-red-300 transition-all aspect-square text-center";
+                clearCard.innerHTML = `
+                    <div class="text-2xl text-gray-400 mb-1"><i class="fa-solid fa-trash-can"></i></div>
+                    <span class="text-[10px] text-gray-500 font-bold">안 입기</span>
+                `;
+                clearCard.onclick = () => {
+                    unequipItem(activeCategory);
+                };
+                grid.appendChild(clearCard);
+            }
+
+            // 아이템 리스트 생성
+            list.forEach(item => {
+                const card = document.createElement('div');
+                
+                // 선택 여부 판정
+                let isSelected = false;
+                if (activeCategory === 'hair') {
+                    isSelected = state.hair.id === item.id;
+                } else if (activeCategory === 'top') {
+                    isSelected = state.top && state.top.id === item.id;
+                } else if (activeCategory === 'bottom') {
+                    isSelected = state.bottom && state.bottom.id === item.id;
+                } else if (activeCategory === 'shoes') {
+                    isSelected = state.shoes && state.shoes.id === item.id;
+                } else if (activeCategory === 'accessory') {
+                    isSelected = state.accessory.some(acc => acc.id === item.id);
+                } else if (activeCategory === 'face') {
+                    if (item.type === 'eyes') isSelected = state.expression.id === item.id;
+                    if (item.type === 'mouth') isSelected = state.expression.mouth === item.id;
+                } else if (activeCategory === 'background') {
+                    isSelected = state.background.id === item.id;
+                }
+
+                card.className = `flex flex-col items-center justify-between p-2 rounded-2xl bg-white border-2 border-pink-50 cursor-pointer hover:border-[#FF8FAB] transition-all duration-200 aspect-square text-center bounce-hover shadow-sm ${isSelected ? 'item-selected' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="text-3.5xl md:text-4xl my-auto select-none">${item.icon}</div>
+                    <span class="text-[10px] text-gray-600 font-bold truncate w-full px-1">${item.name}</span>
+                `;
+
+                card.onclick = () => {
+                    equipItem(activeCategory, item);
+                    renderItemGrid(); // 리프레시
+                };
+
+                grid.appendChild(card);
+            });
+        }
+
+        // 아이템 착용 처리
+        function equipItem(category, item) {
+            playCuteSound('equip');
+
+            if (category === 'hair') {
+                state.hair.id = item.id;
+            } else if (category === 'top') {
+                state.top = item;
+                // 세트 의상/드레스를 입었을 경우 상의도 해제되므로 깔끔하게 처리
+                if (state.bottom && state.bottom.isDress) {
+                    state.bottom = null;
+                }
+            } else if (category === 'bottom') {
+                state.bottom = item;
+                if (item.isDress) {
+                    // 드레스 세트인 경우 상의도 일괄 지움
+                    state.top = null;
+                }
+            } else if (category === 'shoes') {
+                state.shoes = item;
+            } else if (category === 'accessory') {
+                // 망토/날개 등 유니크 레이어 충돌이나 다중 장착 조절
+                const index = state.accessory.findIndex(acc => acc.id === item.id);
+                if (index > -1) {
+                    // 이미 끼고 있는 아이템이면 다시 누를 시 착용 해제
+                    state.accessory.splice(index, 1);
+                    playCuteSound('reset');
+                } else {
+                    // 동일 포지션 필터링 예: 백 아이템(날개)은 한 번에 하나만
+                    if (item.isBack) {
+                        state.accessory = state.accessory.filter(acc => !acc.isBack);
+                    }
+                    state.accessory.push(item);
+                }
+            } else if (category === 'face') {
+                if (item.type === 'eyes') state.expression.id = item.id;
+                if (item.type === 'mouth') state.expression.mouth = item.id;
+            } else if (category === 'background') {
+                state.background = item;
+            }
+
+            applyStyleToDoll();
+        }
+
+        // 아이템 착용 해제
+        function unequipItem(category) {
+            playCuteSound('reset');
+            if (category === 'top') state.top = null;
+            else if (category === 'bottom') state.bottom = null;
+            else if (category === 'shoes') state.shoes = null;
+            else if (category === 'accessory') state.accessory = [];
+            
+            applyStyleToDoll();
+            renderItemGrid();
+        }
+
+        // 모든 조립 데이터를 실시간 캐릭터 SVG 캔버스에 드로잉
+        function applyStyleToDoll() {
+            // 1. 배경 그래픽 변경
+            const bgContainer = document.getElementById('character-bg');
+            const bgPattern = document.getElementById('character-bg-pattern');
+            
+            if (state.background.type === 'gradient') {
+                bgContainer.style.background = state.background.value;
+                bgPattern.innerHTML = ''; // 패턴 지우기
+            } else if (state.background.type === 'pattern') {
+                bgContainer.style.background = state.background.color;
+                // 귀여운 노란 별무늬 배경 패턴 추가
+                bgPattern.innerHTML = `
+                    <svg width="100%" height="100%">
+                        <pattern id="star-pat" width="40" height="40" patternUnits="userSpaceOnUse">
+                            <polygon points="20,5 23,13 32,13 25,18 27,27 20,22 13,27 15,18 8,13 17,13" fill="#FFEAA7" opacity="0.6"/>
+                        </pattern>
+                        <rect width="100%" height="100%" fill="url(#star-pat)" />
+                    </svg>
+                `;
+            }
+
+            // 2. 뒤 헤어 레이어
+            const activeHairItem = items.hair.find(h => h.id === state.hair.id);
+            const layerHairBack = document.getElementById('layer-hair-back');
+            if (activeHairItem && activeHairItem.backSvg) {
+                layerHairBack.innerHTML = activeHairItem.backSvg.replace(/__COLOR__/g, state.hair.color);
+            } else {
+                layerHairBack.innerHTML = '';
+            }
+
+            // 3. 표정 레이어 그리기
+            const activeEyes = items.face.find(f => f.id === state.expression.id);
+            const activeMouth = items.face.find(f => f.id === state.expression.mouth);
+            
+            document.getElementById('expression-eyes').innerHTML = activeEyes ? activeEyes.svg : '';
+            document.getElementById('expression-mouth').innerHTML = activeMouth ? activeMouth.svg : '';
+
+            // 4. 신발 레이어
+            const layerShoes = document.getElementById('layer-shoes');
+            layerShoes.innerHTML = state.shoes ? state.shoes.svg : '';
+
+            // 5. 하의 레이어
+            const layerBottom = document.getElementById('layer-bottom');
+            layerBottom.innerHTML = state.bottom ? state.bottom.svg : '';
+
+            // 6. 상의 레이어
+            const layerTop = document.getElementById('layer-top');
+            layerTop.innerHTML = state.top ? state.top.svg : '';
+
+            // 7. 앞 헤어 레이어
+            const layerHairFront = document.getElementById('layer-hair-front');
+            if (activeHairItem && activeHairItem.frontSvg) {
+                layerHairFront.innerHTML = activeHairItem.frontSvg.replace(/__COLOR__/g, state.hair.color);
+            } else {
+                layerHairFront.innerHTML = '';
+            }
+
+            // 8. 액세서리 레이어 (등뒤 장착 / 앞장착 분류)
+            const layerAccessory = document.getElementById('layer-accessory');
+            const layerWingBack = document.getElementById('layer-wing-back');
+            
+            // 초기화
+            layerAccessory.innerHTML = '';
+            layerWingBack.innerHTML = '';
+
+            state.accessory.forEach(acc => {
+                if (acc.isBack) {
+                    layerWingBack.innerHTML += acc.svg;
+                } else {
+                    layerAccessory.innerHTML += acc.svg;
+                }
+            });
+        }
+
+        // 초기화 기능
+        function resetCharacter() {
+            playCuteSound('reset');
+            state.skinColor = '#FFE5D9';
+            state.hair = { id: 'hair-long', color: '#B5835A' };
+            state.top = null;
+            state.bottom = null;
+            state.shoes = null;
+            state.accessory = [];
+            state.expression = { id: 'eye-basic', mouth: 'mouth-smile' };
+            state.background = { id: 'bg-warm-pink', type: 'gradient', value: 'linear-gradient(to bottom, #FFF0F3, #FFE5EC)' };
+
+            setSkinColor(state.skinColor);
+            setHairColor(state.hair.color);
+            applyStyleToDoll();
+            renderItemGrid();
+            showAlert('초기화 성공!', '기본 코디로 깨끗하게 비웠어요 💫');
+        }
+
+        // 주사위 굴려 랜덤 코디 세팅
+        function randomizeCharacter() {
+            playCuteSound('random');
+
+            // 1. 랜덤 헤어 및 염색 선택
+            const randHair = items.hair[Math.floor(Math.random() * items.hair.length)];
+            const randHairColor = hairColors[Math.floor(Math.random() * hairColors.length)].value;
+            state.hair = { id: randHair.id, color: randHairColor };
+
+            // 2. 랜덤 피부톤
+            const skins = ['#FFE5D9', '#FFD1B3', '#E0A96D', '#D4B2D8'];
+            const randSkin = skins[Math.floor(Math.random() * skins.length)];
+            setSkinColor(randSkin);
+
+            // 3. 랜덤 상의 & 하의 OR 드레스 조합
+            // 50% 확률로 세트드레스를 입히거나, 50% 확률로 상하의 조합
+            if (Math.random() > 0.5) {
+                // 상하의 개별 매칭
+                const filteredBottoms = items.bottom.filter(b => !b.isDress);
+                state.top = items.top[Math.floor(Math.random() * items.top.length)];
+                state.bottom = filteredBottoms[Math.floor(Math.random() * filteredBottoms.length)];
+            } else {
+                // 드레스 세트
+                const dresses = items.bottom.filter(b => b.isDress);
+                state.top = null;
+                state.bottom = dresses[Math.floor(Math.random() * dresses.length)];
+            }
+
+            // 4. 랜덤 신발
+            state.shoes = items.shoes[Math.floor(Math.random() * items.shoes.length)];
+
+            // 5. 랜덤 눈빛, 입꼬리
+            const eyesList = items.face.filter(f => f.type === 'eyes');
+            const mouthList = items.face.filter(f => f.type === 'mouth');
+            state.expression.id = eyesList[Math.floor(Math.random() * eyesList.length)].id;
+            state.expression.mouth = mouthList[Math.floor(Math.random() * mouthList.length)].id;
+
+            // 6. 랜덤 악세서리 (0~2개 부착)
+            state.accessory = [];
+            const numAcc = Math.floor(Math.random() * 3); // 0, 1, 2
+            const shuffledAcc = [...items.accessory].sort(() => 0.5 - Math.random());
+            for (let i = 0; i < numAcc; i++) {
+                if (shuffledAcc[i]) state.accessory.push(shuffledAcc[i]);
+            }
+
+            // 7. 랜덤 배경
+            state.background = items.background[Math.floor(Math.random() * items.background.length)];
+
+            // 반영 및 리렌더링
+            applyStyleToDoll();
+            renderItemGrid();
+            renderColorPalette();
+        }
+
+        // 스냅샷 팝업 띄우기
+        function takeSnapshot() {
+            playCuteSound('equip');
+            
+            // 메인 캔버스 SVG를 가져와서 복제
+            const svgSource = document.getElementById('doll-canvas');
+            const svgClone = svgSource.cloneNode(true);
+            
+            // 복제본의 크기를 부모 컨테이너에 완벽히 피팅
+            svgClone.setAttribute('width', '100%');
+            svgClone.setAttribute('height', '100%');
+
+            const container = document.getElementById('snapshot-image-container');
+            container.innerHTML = '';
+            
+            // 폴라로이드 배경색을 테마에 맞춰 매칭 변경
+            const frame = document.getElementById('polaroid-frame');
+            if (state.background.type === 'gradient') {
+                frame.style.borderTop = `12px solid ${state.background.color || '#FFF'}`;
+            } else {
+                frame.style.borderTop = "12px solid #E1BEE7";
+            }
+
+            container.appendChild(svgClone);
+
+            // 모달 열기
+            const modal = document.getElementById('snapshot-modal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function closeSnapshotModal() {
+            const modal = document.getElementById('snapshot-modal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        // 스냅샷 이미지 파일(SVG) 다운로드 기능
+        function downloadSnapshot() {
+            try {
+                const svgSource = document.getElementById('doll-canvas').outerHTML;
+                const svgBlob = new Blob([svgSource], { type: 'image/svg+xml;charset=utf-8' });
+                const svgUrl = URL.createObjectURL(svgBlob);
+                
+                const downloadLink = document.createElement('a');
+                downloadLink.href = svgUrl;
+                downloadLink.download = `my-cute-doll-${Date.now()}.svg`;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+                
+                playCuteSound('random');
+                showAlert('다운로드 성공!', '인형 옷입히기 벡터 이미지(SVG)가 안전하게 다운로드되었습니다 🎨');
+            } catch (err) {
+                showAlert('실패', '이미지 저장 중에 문제가 발생했습니다.');
+            }
+        }
+
+        // 게임 페이지 첫 시작 로딩 이벤트
+        window.onload = function() {
+            // 기본 상태 로드
+            setSkinColor(state.skinColor);
+            setHairColor(state.hair.color);
+            applyStyleToDoll();
+            switchCategory('hair');
+        }
+    </script>
+</body>
+</html>
